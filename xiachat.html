@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>电子夏萧因 · 说说话</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#f3ead9;color:#3b2e42;
+  font-family:-apple-system,"PingFang SC","Noto Sans SC",sans-serif;}
+#bg{position:fixed;inset:0;z-index:0;background:#eaddc6 center/cover no-repeat;
+  filter:brightness(1.25) saturate(.8) blur(.4px);opacity:.9;}
+#bg::after{content:'';position:absolute;inset:0;background:rgba(252,247,236,.6);}
+
+#app{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;
+  padding:10px 12px 12px;gap:7px;}
+
+/* 顶 */
+#top{display:flex;align-items:center;gap:8px;}
+#top .name{flex:1;font-size:15px;letter-spacing:3px;color:#5a4468;text-shadow:0 1px 0 #fff;}
+.tabbtn{padding:7px 14px;font-size:13px;color:#5a4468;background:rgba(255,252,245,.9);
+  border:1px solid #cdb98f;border-radius:999px;font-family:inherit;}
+.tabbtn:active{background:#efe3cc;}
+.statbar{display:flex;align-items:center;gap:7px;font-size:11.5px;color:#7d6c84;}
+.statbar .bar{display:inline-block;width:52px;height:5px;background:#e3d6bd;border-radius:4px;
+  overflow:hidden;position:relative;vertical-align:middle;}
+.statbar .bar b{position:absolute;left:0;top:0;bottom:0;background:#c9a24a;display:block;}
+.statbar .bar.love b{background:#e291a8;}
+
+/* 立绘 */
+#stage{flex:1;min-height:0;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;}
+#chara{max-height:100%;max-width:100%;object-fit:contain;transition:opacity .2s;
+  filter:drop-shadow(0 6px 14px rgba(90,70,40,.3));}
+#chara.swap{opacity:0;}
+
+/* 对话 */
+#log{flex:0 0 30vh;overflow-y:auto;padding:8px 12px;display:flex;flex-direction:column;gap:7px;
+  background:rgba(255,253,247,.92);border:1px solid #d8c8a8;border-radius:12px;}
+#log::-webkit-scrollbar{width:0}
+.msg{font-size:14.5px;line-height:1.75;color:#3a2c40;}
+.msg .nm{display:block;font-size:11px;color:#a08f6c;margin-bottom:1px;}
+.msg.me{color:#3c5748;}
+.msg.me .nm{color:#7fa48d;}
+.msg.sys{font-size:12px;color:#9b8f7d;text-align:center;}
+.msg.err{font-size:12px;color:#b5564f;}
+
+/* 输入 */
+#bar{display:flex;gap:6px;}
+#inp{flex:1;min-width:0;padding:11px 12px;font-size:15px;color:#3a2c40;background:#fffdf7;
+  border:1px solid #cdb98f;border-radius:10px;outline:none;}
+#send{padding:0 22px;font-size:15px;color:#fff;background:#8b6c9e;border:none;
+  border-radius:10px;font-family:inherit;}
+#send:disabled{opacity:.5;}
+
+/* 弹层 */
+#panel{position:fixed;inset:0;z-index:60;background:#fbf5e9;display:none;
+  flex-direction:column;padding:14px;overflow-y:auto;color:#3b2e42;}
+#panel.show{display:flex;}
+#panel h3{font-size:15px;letter-spacing:2px;color:#5a4468;margin:4px 0 12px;}
+.pclose{align-self:flex-start;padding:7px 16px;margin-bottom:10px;font-size:13px;color:#5a4468;
+  background:#fffdf7;border:1px solid #cdb98f;border-radius:999px;font-family:inherit;}
+.mh{font-size:13px;color:#8d7b5f;margin:10px 0 4px;letter-spacing:1px;}
+.me{font-size:13.5px;line-height:1.6;padding:5px 0;border-bottom:1px dashed #e2d6c0;color:#3a2c40;}
+.me:last-child{border-bottom:none;}
+.mempty{font-size:12.5px;color:#b0a390;}
+.mdiary{font-size:13.5px;line-height:1.7;padding:6px 0;border-bottom:1px dashed #e2d6c0;}
+.mdiary i{display:block;font-style:normal;font-size:11.5px;color:#a08f6c;}
+.f{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;}
+.f label{font-size:12.5px;color:#7d6c84;}
+.f input,.f textarea{padding:10px;font-size:14px;color:#3a2c40;background:#fffdf7;
+  border:1px solid #cdb98f;border-radius:8px;font-family:inherit;}
+.f textarea{min-height:170px;line-height:1.7;resize:vertical;}
+.f .tip{font-size:11.5px;color:#a59781;line-height:1.6;}
+.pbtn{padding:11px 16px;font-size:14px;color:#5a4468;background:#fffdf7;
+  border:1px solid #cdb98f;border-radius:10px;font-family:inherit;letter-spacing:1px;}
+.pbtn:active{background:#efe3cc;}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+
+<div id="app">
+  <div id="top">
+    <span class="name">夏萧因</span>
+    <button class="tabbtn" id="btnMem">记忆</button>
+    <button class="tabbtn" id="btnCfg">设置</button>
+  </div>
+  <div class="statbar"><span id="stm"></span><span id="stl"></span></div>
+
+  <div id="stage"><img id="chara" alt=""></div>
+
+  <div id="log"></div>
+
+  <div id="bar">
+    <input id="inp" placeholder="跟他说点什么……" autocomplete="off">
+    <button id="send">发送</button>
+  </div>
+</div>
+
+<div id="panel"></div>
+
+<script>
+/* ================= 资料表 ================= */
+var IMG = 'xy_img/';
+var FACE = {
+  calm:'img_24.webp',    cold:'img_26.webp',    gentle:'img_36.jpg',
+  happy:'img_25.webp',   proud:'img_35.jpg',    shy:'img_39.jpg',
+  angry:'img_38.jpg',    annoyed:'img_33.jpg',  sleepy:'img_21.webp',
+  sleeping:'img_15.jpg', think:'img_22.webp',   puzzled:'img_23.webp',
+  relaxed:'img_34.jpg',  wink:'img_25.webp',    greeting:'img_36.jpg',
+  sit:'img_37.jpg',      quiet:'img_20.webp',   peek:'img_12.jpg'
+};
+var BG = { room:'img_13.jpg', window:'img_02.jpg', purple:'img_16.jpg',
+           rain:'img_28.jpg', sea:'img_31.jpg', flower:'img_03.jpg' };
+
+var FORMAT_RULE =
+"\n\n【输出格式（必须遵守）】只输出一行JSON，不要解释，不要代码块：\n" +
+'{"say":"你说的话","face":"calm","mood":0,"love":0,"bg":""}\n' +
+"face 只能从这些里选：calm cold gentle happy proud shy angry annoyed sleepy sleeping think puzzled relaxed wink greeting sit quiet\n" +
+"mood、love 是这次对话引起的变化，-5到5的整数；没有变化写0。\n" +
+"bg 想换场景填 room window purple rain sea flower 之一，不换就空字符串。";
+
+var K_STATE = 'xyc2_state', K_HIST = 'xyc2_hist', K_CFG = 'xyc2_cfg', K_MEM = 'xyc2_mem';
+function load(k, d){ try{ var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
+function save(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function esc(t){ return String(t).replace(/[&<>]/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]; }); }
+
+var D = load(K_STATE, null) || { name:'你', mood:44, love:12, bg:'room', face:'calm' };
+var H = load(K_HIST, []);
+var C = load(K_CFG, null) || { base:'https://api.deepseek.com', key:'', model:'deepseek-chat', persona:'' };
+var M = load(K_MEM, null) || { like:[], hate:[], people:[], grudge:[], diary:[] };
+if(!D.bg || !BG[D.bg]) D.bg = 'room';
+if(!M.like) M = { like:[], hate:[], people:[], grudge:[], diary:[] };
+
+/* 从旧版「说说话」接 key 和聊天记录（同域名下） */
+try{
+  var oldc = JSON.parse(localStorage.getItem('xy_chat_api_v1') || 'null');
+  if(oldc && oldc.key && !localStorage.getItem(K_CFG)){
+    C.base = oldc.base || C.base; C.key = oldc.key; C.model = oldc.model || C.model;
+    save(K_CFG, C);
+  }
+  var oldlog = JSON.parse(localStorage.getItem('xy_chat_log_v1') || 'null');
+  if(oldlog && oldlog.length && !H.length){
+    H = oldlog.map(function(m){ return { who: m.who === 'me' ? 'me' : 'xy', t: m.t }; });
+    save(K_HIST, H);
+  }
+}catch(e){}
+
+function $(id){ return document.getElementById(id); }
+var logEl = $('log'), inp = $('inp'), sendBtn = $('send'), panel = $('panel');
+
+/* ================= 画 ================= */
+function paintBG(){ $('bg').style.backgroundImage = "url('" + IMG + BG[D.bg] + "')"; }
+function paintFace(f, noAnim){
+  var file = FACE[f] || FACE.calm;
+  var img = $('chara');
+  if(noAnim){ img.src = IMG + file; D.face = f; return; }
+  img.classList.add('swap');
+  setTimeout(function(){ img.src = IMG + file; img.classList.remove('swap'); }, 180);
+  D.face = f;
+}
+function paintStat(){
+  var m = Math.max(0, Math.min(100, D.mood)), l = Math.max(0, Math.min(100, D.love));
+  $('stm').innerHTML = '心情 <b>' + m + '</b> <span class="bar"><b style="width:' + m + '%"></b></span>';
+  $('stl').innerHTML = '占有 <b>' + l + '</b> <span class="bar love"><b style="width:' + l + '%"></b></span>';
+}
+function paintLog(){
+  if(!H.length){
+    logEl.innerHTML = '<div class="msg sys">还没说话。上面「设置」里填好 key 就能聊了。</div>';
+    return;
+  }
+  var h = '';
+  H.forEach(function(m){
+    if(m.who === 'me') h += '<div class="msg me"><span class="nm">' + esc(D.name) + '</span>' + esc(m.t) + '</div>';
+    else if(m.who === 'sys') h += '<div class="msg sys">' + esc(m.t) + '</div>';
+    else h += '<div class="msg xy"><span class="nm">夏萧因</span>' + esc(m.t) + '</div>';
+  });
+  logEl.innerHTML = h;
+  logEl.scrollTop = logEl.scrollHeight;
+}
+function pushMsg(msg){ H.push(msg); if(H.length > 200) H = H.slice(-200); save(K_HIST, H); }
+
+/* ================= 说话 ================= */
+function sysPrompt(){
+  var p = (C.persona || '').trim();
+  if(!p) p = '你是夏萧因。';
+  return p + FORMAT_RULE;
+}
+function send(){
+  var t = (inp.value || '').trim();
+  if(!t) return;
+  if(!C.key){ openPanel('cfg'); return; }
+  inp.value = '';
+  pushMsg({who:'me', t:t});
+  paintLog();
+
+  var wait = document.createElement('div');
+  wait.className = 'msg sys'; wait.id = 'waitmsg'; wait.textContent = '……';
+  logEl.appendChild(wait); logEl.scrollTop = logEl.scrollHeight;
+  sendBtn.disabled = true;
+
+  var msgs = [{ role:'system', content: sysPrompt() }];
+  H.filter(function(m){ return m.who === 'me' || m.who === 'xy'; }).slice(-20).forEach(function(m){
+    msgs.push({ role: m.who === 'me' ? 'user' : 'assistant', content: m.t });
+  });
+  var base = (C.base || 'https://api.deepseek.com').replace(/\/+$/, '');
+  fetch(base + '/chat/completions', {
+    method:'POST',
+    headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + C.key },
+    body: JSON.stringify({ model: C.model || 'deepseek-chat', messages: msgs, temperature: 1.05, max_tokens: 400 })
+  }).then(function(r){
+    return r.text().then(function(tx){
+      if(!r.ok) throw new Error(r.status + ' ' + tx.slice(0,100));
+      return JSON.parse(tx);
+    });
+  }).then(function(j){
+    var raw = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content || '').trim();
+    raw = raw.replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+    var say = raw, face = '', dm = 0, dl = 0, bg = '';
+    var o = null;
+    try{ o = JSON.parse(raw); }catch(e){
+      var mm = raw.match(/\{[\s\S]*\}/);
+      if(mm){ try{ o = JSON.parse(mm[0]); }catch(e2){} }
+    }
+    if(o && typeof o === 'object'){
+      say = o.say || raw; face = o.face || '';
+      dm = parseInt(o.mood || 0, 10) || 0;
+      dl = parseInt(o.love || 0, 10) || 0;
+      bg = o.bg || '';
+    }
+    if(!say) throw new Error('他这次没说话');
+    pushMsg({who:'xy', t: say});
+    if(face && FACE[face]) paintFace(face);
+    if(dm) D.mood = Math.max(0, Math.min(100, D.mood + dm));
+    if(dl) D.love = Math.max(0, Math.min(100, D.love + dl));
+    if(bg && BG[bg] && bg !== D.bg){ D.bg = bg; paintBG(); }
+    save(K_STATE, D);
+    var w = $('waitmsg'); if(w) w.remove();
+    paintLog(); paintStat();
+  }).catch(function(e){
+    var w = $('waitmsg'); if(w) w.remove();
+    var d = document.createElement('div');
+    d.className = 'msg err';
+    d.textContent = '没接通：' + String(e && e.message || e).slice(0, 100);
+    logEl.appendChild(d); logEl.scrollTop = logEl.scrollHeight;
+  }).then(function(){ sendBtn.disabled = false; });
+}
+
+/* ================= 记忆 ================= */
+function todayStr(){
+  var d = new Date();
+  return d.getFullYear() + '-' + ('0'+(d.getMonth()+1)).slice(-2) + '-' + ('0'+d.getDate()).slice(-2);
+}
+function uniqPush(arr, t){
+  t = String(t||'').trim(); if(!t) return;
+  for(var i=0;i<arr.length;i++){ if(arr[i] === t) return; }
+  arr.push(t);
+}
+function openMem(){
+  var h = '<button class="pclose" id="pclose">返回</button>'
+    + '<h3>记 忆</h3>'
+    + '<div class="mh">喜欢的</div>' + (M.like.length ? M.like.map(function(t,i){ return '<div class="me" data-t="like" data-i="' + i + '">' + esc(t) + '</div>'; }).join('') : '<div class="mempty">还没有。</div>')
+    + '<div class="mh">讨厌的</div>' + (M.hate.length ? M.hate.map(function(t,i){ return '<div class="me" data-t="hate" data-i="' + i + '">' + esc(t) + '</div>'; }).join('') : '<div class="mempty">还没有。</div>')
+    + '<div class="mh">人</div>' + (M.people.length ? M.people.map(function(p,i){ return '<div class="me" data-t="people" data-i="' + i + '">' + esc(p.name) + '：' + esc(p.note||'') + '</div>'; }).join('') : '<div class="mempty">还没有。</div>')
+    + '<div class="mh">记着的</div>' + (M.grudge.length ? M.grudge.map(function(t,i){ return '<div class="me" data-t="grudge" data-i="' + i + '">' + esc(t) + '</div>'; }).join('') : '<div class="mempty">还没有。</div>')
+    + '<div class="mh">日记</div>' + (M.diary.length ? M.diary.slice().reverse().map(function(d,i){ return '<div class="mdiary"><i>' + esc(d.date) + '</i>' + esc(d.text) + '</div>'; }).join('') : '<div class="mempty">还没写过。</div>')
+    + '<div style="margin:14px 0 6px"><button class="pbtn" id="memGo">让 AI 把这段对话记下来</button></div>'
+    + '<div class="tip" style="font-size:11.5px;color:#a59781;">点一条可以删掉。</div>';
+  panel.innerHTML = h; panel.classList.add('show');
+  $('pclose').onclick = closePanel;
+  Array.prototype.forEach.call(panel.querySelectorAll('.me'), function(el){
+    el.onclick = function(){
+      var k = el.getAttribute('data-t'), i = +el.getAttribute('data-i');
+      if(!confirm('删掉这条？')) return;
+      M[k].splice(i,1); save(K_MEM, M); openMem();
+    };
+  });
+  $('memGo').onclick = memSummary;
+}
+
+function memSummary(){
+  if(!C.key){ closePanel(); openPanel('cfg'); return; }
+  var btn = $('memGo'); if(btn) btn.disabled = true;
+  var lines = H.filter(function(m){ return m.who === 'me' || m.who === 'xy'; }).slice(-60).map(function(m){
+    return (m.who === 'me' ? '对方' : '夏萧因') + '：' + m.t;
+  }).join('\n');
+  var ask = '下面是「夏萧因」和对方的聊天记录。请把里面值得记住的东西整理成JSON，只输出JSON，不要解释：\n'
+    + '{"like":["对方喜欢的东西"],"hate":["对方讨厌的东西"],"people":[{"name":"","note":"身份/关系"}],'
+    + '"grudge":["对方提过的、要记着的事（可以记仇）"],"diary":"用夏萧因第一人称，写今天一两句日记"}\n'
+    + '没有的写空数组或空字符串；不要编造。\n\n=== 聊天记录 ===\n' + lines;
+  var base = (C.base || 'https://api.deepseek.com').replace(/\/+$/, '');
+  fetch(base + '/chat/completions', {
+    method:'POST',
+    headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + C.key },
+    body: JSON.stringify({ model: C.model || 'deepseek-chat',
+      messages:[{role:'user', content: ask}], temperature: 0.4, max_tokens: 600 })
+  }).then(function(r){ return r.text().then(function(tx){ if(!r.ok) throw new Error(r.status); return JSON.parse(tx); }); })
+  .then(function(j){
+    var raw = (j.choices[0].message.content || '').trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();
+    var o = null;
+    try{ o = JSON.parse(raw); }catch(e){ var mm = raw.match(/\{[\s\S]*\}/); if(mm) o = JSON.parse(mm[0]); }
+    if(!o) throw new Error('没返回JSON');
+    (o.like||[]).forEach(function(t){ uniqPush(M.like, t); });
+    (o.hate||[]).forEach(function(t){ uniqPush(M.hate, t); });
+    (o.grudge||[]).forEach(function(t){ uniqPush(M.grudge, t); });
+    (o.people||[]).forEach(function(p){
+      if(!p || !p.name) return;
+      var f = M.people.filter(function(x){ return x.name === p.name; })[0];
+      if(f) f.note = p.note || f.note; else M.people.push({name:p.name, note:p.note||''});
+    });
+    if(o.diary && String(o.diary).trim()){
+      var d = todayStr();
+      var ex = M.diary.filter(function(x){ return x.date === d; })[0];
+      if(ex) ex.text = String(o.diary).trim(); else M.diary.push({date:d, text:String(o.diary).trim()});
+    }
+    save(K_MEM, M);
+    openMem();
+  }).catch(function(e){
+    alert('没记成：' + (e && e.message || e));
+    var btn2 = $('memGo'); if(btn2) btn2.disabled = false;
+  });
+}
+
+/* ================= 设置 ================= */
+function openPanel(kind){
+  if(kind === 'mem'){ openMem(); return; }
+  panel.classList.add('show');
+  panel.innerHTML = '<button class="pclose" id="pclose">返回</button>'
+    + '<h3>设 置</h3>'
+    + '<div class="f"><label>接口地址（Base URL）</label>'
+    + '<input id="fbase" placeholder="https://api.deepseek.com" value="' + esc(C.base || '') + '"></div>'
+    + '<div class="f"><label>密钥（API Key）</label>'
+    + '<input id="fkey" type="password" placeholder="sk-..." value="' + esc(C.key || '') + '"></div>'
+    + '<div class="f"><label>模型名</label>'
+    + '<input id="fmodel" placeholder="deepseek-chat" value="' + esc(C.model || '') + '"></div>'
+    + '<div class="f"><label>人设（你自己写）</label>'
+    + '<textarea id="fpersona" placeholder="写夏萧因是什么样的人、怎么说话……">' + esc(C.persona || '') + '</textarea>'
+    + '<div class="tip">存在这台手机的浏览器里，不会传到别处。人设留空就只按默认的「你是夏萧因」来。</div></div>'
+    + '<button class="pbtn" id="fsave">保存</button>';
+  $('pclose').onclick = closePanel;
+  $('fsave').onclick = function(){
+    C.base = $('fbase').value.trim() || 'https://api.deepseek.com';
+    C.key = $('fkey').value.trim();
+    C.model = $('fmodel').value.trim() || 'deepseek-chat';
+    C.persona = $('fpersona').value.trim();
+    save(K_CFG, C); closePanel();
+  };
+}
+function closePanel(){ panel.classList.remove('show'); panel.innerHTML = ''; }
+
+/* ================= 起 ================= */
+$('btnMem').onclick = function(){ openPanel('mem'); };
+$('btnCfg').onclick = function(){ openPanel('cfg'); };
+sendBtn.onclick = send;
+inp.addEventListener('keydown', function(e){ if(e.key === 'Enter') send(); });
+
+paintBG(); paintFace(D.face || 'calm', true); paintStat(); paintLog();
+</script>
+</body>
+</html>
